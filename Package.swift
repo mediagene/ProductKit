@@ -10,8 +10,9 @@ let package = Package(
         .library(name: "AmazonCreatorsAPI", targets: ["AmazonCreatorsAPI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.14.4"),
-        .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.13.4"),
+        // 下限は Swift 6.1（Xcode 16.3）で解決できる版にしておく。新しい Xcode では SwiftPM が最新版を選ぶ。
+        .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.13.1"),
+        .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.11.0"),
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.4.0"),
         .package(url: "https://github.com/apple/swift-http-types", from: "1.0.0"),
     ],

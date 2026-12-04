@@ -8,6 +8,35 @@
 
 ## 要件
 
-- Swift 6.2 以降（Xcode 26 以降）。swift-openapi-generator 1.14 の要件です。
+- Swift 6.1 以降（Xcode 16.3 以降）。Xcode 26 では依存の新しい版が、それより前の Xcode では Swift 6.1 で使える版が選ばれます。
 - macOS 13 以降
 - Xcode で初めてビルドするときは、`OpenAPIGenerator` プラグインの実行を許可してください。
+
+## 使い方
+
+```swift
+import AmazonCreatorsAPI
+
+let client = CreatorsAPIClient(configuration: .init(
+    marketplace: .japan,
+    credentials: StaticCredentialProvider(.init(clientID: "...", clientSecret: "...", version: .v3_3)),
+    tokenStore: KeychainTokenStore()
+))
+
+let response = try await client.getItems(.init(
+    partnerTag: "xxx-22",
+    itemIds: ["B0DLFMFBJW"],
+    resources: [.itemInfoTitle, .offersV2ListingsPrice]
+))
+response.value.itemsResult?.items   // 商品
+response.value.errors               // 一部の失敗（ItemNotAccessible など）は例外にならずここに入る
+response.fetchedAt                  // SDK が付けた取得時刻
+```
+
+`CreatorsAPIClient` は次のことを引き受けます。
+
+- トークンの取得とキャッシュ。同時に何本呼んでも取得は 1 回にまとめ、期限の 30 秒前に取り直します。`tokenStore` に `KeychainTokenStore` を渡すと、アプリを起動し直してもトークンを使い回せます。
+- 401 を受けたら、トークンを 1 回だけ取り直して再送します。
+- クライアント側のレート制限（既定 1 TPS、`requestsPerSecond` で変更、nil で無制限）。
+- 429 と 500 の再試行（既定 3 回、指数バックオフ）。`retryAfterSeconds` があればそれに従い、`maxRetryDelay`（既定 30 秒）より長く待てと言われたら待たずに `CreatorsAPIError.throttled` を投げます。
+- エラーの型付け（`CreatorsAPIError`）。トークン発行元の 429 は自動で再試行せず `tokenAcquisitionFailed` になります。
