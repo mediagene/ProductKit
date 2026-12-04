@@ -2,14 +2,16 @@ import Foundation
 import Testing
 @testable import AmazonCreatorsAPI
 
-private func fixture(_ path: String) throws -> Data {
+typealias Schemas = Components.Schemas
+
+func fixture(_ path: String) throws -> Data {
     let base = try #require(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
     return try Data(contentsOf: base.appendingPathComponent(path))
 }
 
 @Suite struct ModelSerializationTests {
     @Test func getItemsResponseDecodesPricesDealsAndPartialErrors() throws {
-        let response = try JSONDecoder().decode(GetItemsResponseContent.self, from: fixture("responses/get-items.json"))
+        let response = try JSONDecoder().decode(Schemas.GetItemsResponseContent.self, from: fixture("responses/get-items.json"))
 
         let item = try #require(response.itemsResult?.items?.first)
         #expect(item.asin == "B000000001")
@@ -22,24 +24,24 @@ private func fixture(_ path: String) throws -> Data {
         #expect(listing.price?.savingBasis?.savingBasisType == .listPrice)
         #expect(listing.price?.savings?.percentage == 25)
         #expect(listing.dealDetails?.accessType == .primeExclusive)
-        #expect(listing.type == .lightningDeal)
-        #expect(listing.availability?.type == .inStock)
+        #expect(listing._type == .lightningDeal)
+        #expect(listing.availability?._type == .inStock)
         #expect(listing.loyaltyPoints?.points == 30)
 
         #expect(response.errors?.map(\.code) == ["ItemNotAccessible"])
     }
 
     @Test func unknownEnumValuesAndFieldsDoNotBreakDecoding() throws {
-        let response = try JSONDecoder().decode(GetItemsResponseContent.self, from: fixture("responses/get-items.json"))
+        let response = try JSONDecoder().decode(Schemas.GetItemsResponseContent.self, from: fixture("responses/get-items.json"))
 
         let listing = try #require(response.itemsResult?.items?.first?.offersV2?.listings?.last)
-        let availability = try #require(listing.availability?.type)
+        let availability = try #require(listing.availability?._type)
         #expect(availability.rawValue == "BACKORDERED")
         #expect(!availability.isKnown)
     }
 
     @Test func recursiveBrowseNodeAncestorsDecode() throws {
-        let response = try JSONDecoder().decode(GetItemsResponseContent.self, from: fixture("responses/get-items.json"))
+        let response = try JSONDecoder().decode(Schemas.GetItemsResponseContent.self, from: fixture("responses/get-items.json"))
 
         let node = try #require(response.itemsResult?.items?.first?.browseNodeInfo?.browseNodes?.first)
         #expect(node.salesRank == 42)
@@ -47,26 +49,13 @@ private func fixture(_ path: String) throws -> Data {
     }
 
     @Test func getItemsRequestEncodesToExpectedJSON() throws {
-        let request = GetItemsRequestContent(
-            partnerTag: "example-22",
-            itemIds: ["B000000001", "B000000002"],
-            condition: .new,
-            resources: [
-                .imagesPrimaryMedium,
-                .itemInfoTitle,
-                .offersV2ListingsPrice,
-                .offersV2ListingsAvailability,
-                .offersV2ListingsDealDetails,
-            ]
-        )
-
-        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? NSDictionary
+        let encoded = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.sampleRequest)) as? NSDictionary
         let expected = try JSONSerialization.jsonObject(with: fixture("requests/get-items.json")) as? NSDictionary
         #expect(encoded == expected)
     }
 
     @Test func throttleErrorCarriesRetryAfter() throws {
-        let error = try JSONDecoder().decode(ThrottleExceptionResponseContent.self, from: fixture("errors/throttle.json"))
+        let error = try JSONDecoder().decode(Schemas.ThrottleExceptionResponseContent.self, from: fixture("errors/throttle.json"))
         #expect(error.message == "Rate exceeded")
         #expect(error.retryAfterSeconds == 3)
     }
@@ -76,4 +65,17 @@ private func fixture(_ path: String) throws -> Data {
         #expect(SortBy.priceHighToLow.description == "Price:HighToLow")
         #expect(SortBy.knownValues.contains(.relevance))
     }
+
+    static let sampleRequest = Schemas.GetItemsRequestContent(
+        partnerTag: "example-22",
+        itemIds: ["B000000001", "B000000002"],
+        condition: .new,
+        resources: [
+            .imagesPrimaryMedium,
+            .itemInfoTitle,
+            .offersV2ListingsPrice,
+            .offersV2ListingsAvailability,
+            .offersV2ListingsDealDetails,
+        ]
+    )
 }

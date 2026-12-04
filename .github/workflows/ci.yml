@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-15
-    timeout-minutes: 20
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Show toolchain
@@ -33,8 +33,8 @@ jobs:
       - name: Check generated code matches the latest spec
         run: |
           expected=$(curl -fsSL https://raw.githubusercontent.com/mediagene/AmazonCreatorsAPIClient/main/spec/creatorsapi.yaml | sha256sum | cut -d' ' -f1)
-          for f in Sources/AmazonCreatorsAPI/Generated/*.swift; do
-            actual=$(sed -n 's|^// spec-sha256: ||p' "$f")
+          for f in Sources/AmazonCreatorsAPI/Generated/*.swift Sources/AmazonCreatorsAPI/openapi.yaml Sources/AmazonCreatorsAPI/openapi-generator-config.yaml; do
+            actual=$(sed -n -E 's@^(//|#) spec-sha256: @@p' "$f")
             if [ "$actual" != "$expected" ]; then
               echo "::error file=$f::生成コードが AmazonCreatorsAPIClient の最新の spec ($expected) と一致しません。tools/codegen/generate.py --productkit で再生成してください。"
               exit 1
