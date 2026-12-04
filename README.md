@@ -12,6 +12,16 @@
 - macOS 13 以降
 - Xcode で初めてビルドするときは、`OpenAPIGenerator` プラグインの実行を許可してください。
 
+## インストール
+
+`Package.swift` の依存に足します。版はタグ（`0.1.0` など、先頭に `v` を付けない）で決まります。
+
+```swift
+.package(url: "https://github.com/mediagene/ProductKit", from: "0.1.0"),
+```
+
+ターゲットには `.product(name: "AmazonCreatorsAPI", package: "ProductKit")` を足してください。モデルは利用側のビルドでもプラグインが生成するので、初回のビルドでプラグインの許可を求められます（`swift build` では不要、Xcode では許可が要る）。
+
 ## 使い方
 
 ```swift
@@ -40,3 +50,11 @@ response.fetchedAt                  // SDK が付けた取得時刻
 - クライアント側のレート制限（既定 1 TPS、`requestsPerSecond` で変更、nil で無制限）。
 - 429 と 500 の再試行（既定 3 回、指数バックオフ）。`retryAfterSeconds` があればそれに従い、`maxRetryDelay`（既定 30 秒）より長く待てと言われたら待たずに `CreatorsAPIError.throttled` を投げます。
 - エラーの型付け（`CreatorsAPIError`）。トークン発行元の 429 は自動で再試行せず `tokenAcquisitionFailed` になります。
+
+## リリース
+
+1. `Sources/AmazonCreatorsAPI/AmazonCreatorsAPI.swift` の `CreatorsAPIInfo.sdkVersion` を上げて main にマージする。User-Agent に載る版なので、タグと必ず揃える。
+2. そのコミットに、同じ版のタグ（`0.2.0` のように `v` なし）を打って push する。
+3. `.github/workflows/release.yml` がタグと `sdkVersion` の一致を確かめ、GitHub Release を作る。一致しなければ失敗するので、タグを消して打ち直す。
+
+SwiftPM はタグを書き換えると利用側のキャッシュと食い違うので、一度 push したタグは動かさず、直すときは次の版を打ってください。.NET 版（AmazonCreatorsAPIClient）と版番号を揃える必要はありません。
