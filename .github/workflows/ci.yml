@@ -14,7 +14,13 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
+    # macos-15 は Xcode 16（Swift 6.1）、macos-26 は Xcode 26（Swift 6.2 以降）。
+    # 前者では SwiftPM が Swift 6.1 で使える古い依存を選ぶので、両方の組み合わせを確かめる。
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

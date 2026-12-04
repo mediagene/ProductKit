@@ -8,7 +8,7 @@
 
 ## 要件
 
-- Swift 6.2 以降（Xcode 26 以降）。swift-openapi-generator 1.14 の要件です。
+- Swift 6.1 以降（Xcode 16.3 以降）。Xcode 26 では依存の新しい版が、それより前の Xcode では Swift 6.1 で使える版が選ばれます。
 - macOS 13 以降
 - Xcode で初めてビルドするときは、`OpenAPIGenerator` プラグインの実行を許可してください。
 
