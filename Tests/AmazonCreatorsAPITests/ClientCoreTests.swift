@@ -192,6 +192,7 @@ import Testing
 
     @Test func cancellationStopsTheRetryWait() async throws {
         let api = StubAPITransport([(.internalServerError, internalErrorBody)])
+        let (waiting, signal) = AsyncStream.makeStream(of: Void.self)
         let client = CreatorsAPIClient(
             configuration: .init(
                 credentials: StaticCredentialProvider(.init(clientID: "id", clientSecret: "secret", version: .v3_3)),
@@ -199,10 +200,13 @@ import Testing
             ),
             transport: api,
             tokenTransport: StubTokenTransport(),
-            clock: SDKClock(now: { Date() }, sleep: { try await Task.sleep(for: $0) })
+            clock: SDKClock(now: { Date() }, sleep: { _ in
+                signal.yield()
+                try await Task.sleep(for: .seconds(3600))
+            })
         )
         let task = Task { try await client.getItems(ModelSerializationTests.sampleRequest) }
-        try await Task.sleep(for: .milliseconds(200))
+        for await _ in waiting { break }
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
         #expect(api.requests.count == 1)
