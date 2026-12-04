@@ -24,3 +24,19 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
+
+  spec-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check generated code matches the latest spec
+        run: |
+          expected=$(curl -fsSL https://raw.githubusercontent.com/mediagene/AmazonCreatorsAPIClient/main/spec/creatorsapi.yaml | sha256sum | cut -d' ' -f1)
+          for f in Sources/AmazonCreatorsAPI/Generated/*.swift; do
+            actual=$(sed -n 's|^// spec-sha256: ||p' "$f")
+            if [ "$actual" != "$expected" ]; then
+              echo "::error file=$f::生成コードが AmazonCreatorsAPIClient の最新の spec ($expected) と一致しません。tools/codegen/generate.py --productkit で再生成してください。"
+              exit 1
+            fi
+          done
