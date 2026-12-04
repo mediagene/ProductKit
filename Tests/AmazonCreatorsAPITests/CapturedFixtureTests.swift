@@ -80,6 +80,26 @@ import Testing
         #expect(attributes.first?.value == "S")
     }
 
+    @Test func getBrowseNodesDecodesLeafNodeAndPartialError() throws {
+        let response = try decode(Schemas.GetBrowseNodesResponseContent.self, "responses/captured/get-browse-nodes.json")
+
+        let nodes = try #require(response.browseNodesResult?.browseNodes)
+        #expect(nodes.count == 1)
+        let node = nodes[0]
+        #expect(node.id == "10210363051")
+        #expect(node.displayName == "ダウンジャケット")
+        #expect(node.isRoot == false)
+        // 末端のノードは children を頼んでも返らず、salesRank も付かない。
+        #expect(node.children == nil)
+        #expect(node.salesRank == nil)
+        #expect(node.ancestor?.ancestor?.ancestor?.ancestor?.ancestor?.ancestor?.displayName == "ファッション")
+        #expect(node.ancestor?.ancestor?.ancestor?.ancestor?.ancestor?.ancestor?.ancestor == nil)
+
+        // 存在しない ID は要求全体を失敗させず、200 の errors に入る。
+        #expect(response.errors?.map(\.code) == ["InvalidParameterValue"])
+        #expect(response.errors?.first?.message?.contains("9223372036854775807") == true)
+    }
+
     @Test func browseNodeIdValidationErrorHasNoFieldList() throws {
         let error = try decode(Schemas.ValidationExceptionResponseContent.self, "errors/validation-browse-node-ids.json")
 
