@@ -1,0 +1,35 @@
+name: Release
+
+# SwiftPM はタグそのものを版として扱うので、公開の作業は「タグを打つ」だけで済む。
+# このワークフローは、タグが CreatorsAPIInfo.sdkVersion と一致しているかを確かめ、
+# 一致していれば GitHub Release を作る。一致しなければ失敗するので、タグを消して打ち直すこと。
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches sdkVersion
+        run: |
+          version=$(sed -n -E 's/.*static let sdkVersion = "([^"]+)".*/\1/p' Sources/AmazonCreatorsAPI/AmazonCreatorsAPI.swift)
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::タグ $GITHUB_REF_NAME と CreatorsAPIInfo.sdkVersion ($version) が一致しません。"
+            exit 1
+          fi
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          case "$GITHUB_REF_NAME" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${flags[@]}"
